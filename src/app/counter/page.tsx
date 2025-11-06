@@ -1,5 +1,12 @@
-import CounterFeature from '@/components/counter/counter-feature'
+'use client'
 
-export default function Page() {
-  return <CounterFeature />
+import { redirect } from 'next/navigation'
+import { useEffect } from 'react'
+
+export default function CounterPage() {
+  useEffect(() => {
+    redirect('/agents')
+  }, [])
+
+  return null
 }
