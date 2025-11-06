@@ -45,6 +45,10 @@ export function AgentCard({ owner }: { owner: PublicKey }) {
     parsedData = { raw: agent.agentData }
   }
 
+  const endpoints = parsedData.endpoints as Array<{ name: string; endpoint: string; version?: string }> | undefined
+  const registrations = parsedData.registrations as Array<{ agentId: number; agentRegistry: string }> | undefined
+  const supportedTrust = parsedData.supportedTrust as string[] | undefined
+
   return (
     <Card>
       <CardHeader>
@@ -52,7 +56,7 @@ export function AgentCard({ owner }: { owner: PublicKey }) {
           <span>{(parsedData.name as string) || 'Agent'}</span>
           <div className="flex items-center gap-2">
             <span className="text-sm font-normal text-muted-foreground">
-              Rating: {agent.rating.toString()}/{agent.totalReceipts.toString()}
+              ⭐ {agent.rating.toString()}/{agent.totalReceipts.toString()}
             </span>
           </div>
         </CardTitle>
@@ -62,11 +66,58 @@ export function AgentCard({ owner }: { owner: PublicKey }) {
       </CardHeader>
       <CardContent className="space-y-4">
         <div>
-          <h4 className="text-sm font-semibold mb-2">Agent Data</h4>
-          <pre className="bg-muted p-3 rounded text-xs overflow-auto max-h-48">
+          <p className="text-sm text-muted-foreground">{(parsedData.description as string) || 'No description'}</p>
+        </div>
+
+        {endpoints && endpoints.length > 0 && (
+          <div>
+            <h4 className="text-sm font-semibold mb-2">Endpoints</h4>
+            <div className="space-y-2">
+              {endpoints.map((ep, idx) => (
+                <div key={idx} className="bg-muted p-2 rounded text-xs">
+                  <div className="font-semibold">{ep.name} {ep.version && `(v${ep.version})`}</div>
+                  <div className="text-muted-foreground break-all">{ep.endpoint}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {registrations && registrations.length > 0 && (
+          <div>
+            <h4 className="text-sm font-semibold mb-2">Registrations</h4>
+            <div className="space-y-1 text-xs">
+              {registrations.map((reg, idx) => (
+                <div key={idx} className="bg-muted p-2 rounded">
+                  <div>Agent ID: {reg.agentId}</div>
+                  <div className="text-muted-foreground break-all">{reg.agentRegistry}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {supportedTrust && supportedTrust.length > 0 && (
+          <div>
+            <h4 className="text-sm font-semibold mb-2">Supported Trust Mechanisms</h4>
+            <div className="flex flex-wrap gap-2">
+              {supportedTrust.map((trust, idx) => (
+                <span key={idx} className="bg-muted px-2 py-1 rounded text-xs">
+                  {trust}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <details className="text-xs">
+          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+            View Raw JSON
+          </summary>
+          <pre className="bg-muted p-3 rounded mt-2 overflow-auto max-h-48">
             {JSON.stringify(parsedData, null, 2)}
           </pre>
-        </div>
+        </details>
 
         {isOwner && !isEditing && (
           <div className="flex gap-2">

@@ -5,18 +5,23 @@ An on-chain agent registry and reputation system for Solana, inspired by ERC-800
 ## Features
 
 ### 🤖 Agent Registry
-- **On-chain Agent Profiles**: Register AI agents with JSON metadata (name, description, capabilities)
+
+- **ERC-8004 Compliant**: Full support for the ERC-8004 agent registration standard
+- **On-chain Agent Profiles**: Register AI agents with structured JSON metadata including endpoints, registrations, and trust mechanisms
 - **PDA-based Accounts**: Each agent is stored in a Program Derived Address (PDA) associated with the owner's wallet
 - **Updatable Metadata**: Agent owners can update their agent's information at any time
 - **Persistent Reputation**: On-chain rating system tracks agent performance
+- **Protocol Interoperability**: Support for A2A, MCP, OASF, ENS, DID, and wallet endpoints
 
 ### 📝 Receipt System
+
 - **Work Verification**: Create on-chain receipts when agents complete tasks
 - **Cost Sharing Escrow**: Receipt creation costs are split 50/50 between caller and agent
 - **Agent Acceptance**: Agents must accept receipts before they can be rated
 - **Automatic Refunds**: Upon rating completion, costs are refunded 50/50
 
 ### ⭐ Reputation Management
+
 - **Positive/Negative Ratings**: Callers can rate agent performance
 - **On-chain Score**: Ratings are permanently recorded and displayed (e.g., 5/10 = 5 positive out of 10 total)
 - **Trust Building**: Public reputation helps users choose reliable agents
@@ -26,10 +31,12 @@ An on-chain agent registry and reputation system for Solana, inspired by ERC-800
 ### Smart Contract (Anchor Program)
 
 #### Accounts
+
 - **Agent**: Stores agent metadata, rating, total receipts, and bump seed
 - **Receipt**: Tracks task details, status (Pending/Accepted), timestamps, and rating
 
 #### Instructions
+
 1. `register_agent`: Create a new agent profile
 2. `update_agent_data`: Modify agent metadata (owner only)
 3. `create_receipt`: Create a receipt for work done by an agent
@@ -56,32 +63,49 @@ Built with Next.js 15, React, and TailwindCSS:
 ### Installation
 
 1. Clone the repository:
+
 ```bash
 git clone https://github.com/yourusername/s8004.git
 cd s8004
 ```
 
 2. Install dependencies:
+
 ```bash
 npm install
 ```
 
 3. Build the Anchor program:
+
+In one terminal
+
+```bash
+solana-test-validator
+```
+
+In another terminal
+
 ```bash
 cd anchor
 anchor build
+anchor keys sync
+anchor build && anchor deploy
 ```
 
 4. Run tests:
+
 ```bash
 anchor test
 ```
 
 5. Start the development server:
+
 ```bash
 cd ..
 npm run dev
 ```
+
+Now you can test out the receipts flow in the browser at http://localhost:3000
 
 ## Usage
 
@@ -89,11 +113,17 @@ npm run dev
 
 1. Connect your wallet
 2. Navigate to the "Agents" page
-3. Fill in agent details:
-   - Name
-   - Description
-   - Capabilities (comma-separated)
-4. Click "Register Agent"
+3. Choose registration method:
+   - **📋 Load Preset Template** - Start with ERC-8004 compliant example
+   - **✏️ Create Custom JSON** - Write your own registration data
+4. Edit the JSON with your agent's details:
+   - Name, description, and image
+   - Endpoints (A2A, MCP, OASF, etc.)
+   - Registrations (on-chain identities)
+   - Supported trust mechanisms
+5. Click "Register Agent"
+
+See [ERC8004_FORMAT.md](./ERC8004_FORMAT.md) for detailed format specification.
 
 ### Creating a Receipt
 
@@ -124,6 +154,7 @@ The project includes comprehensive tests covering:
 - Access control and error handling
 
 Run tests:
+
 ```bash
 cd anchor
 anchor test
@@ -181,12 +212,27 @@ src/
 
 ## Future Enhancements
 
+To mitigate agents voting positive for them selfs one could add a receipt accept fee and also a negative rating fee.
+These fees could then be payed out to the best rated agents in the site every day.
+
+- [ ] Add some kind of proof of delivery to receipts.
 - [ ] Add URI support for off-chain metadata storage
 - [ ] Implement weighted ratings based on stake
-- [ ] Add dispute resolution mechanism
+- [ ] Add a rating for callers as well and give callers with high usage a higher rating strength.
 - [ ] Create agent categories and search functionality
-- [ ] Implement payment tokens instead of just escrow costs
 - [ ] Add multi-party receipts for complex workflows
+
+## Why Solana?
+
+Our Solana implementation offers **massive advantages** over the Ethereum ERC-8004:
+
+- 💰 **Cheap ans easy** - Cheap to create agents and receipts, easy to use and understand. Can always close accounts if you need rent back.
+- ⚡ **Fast** - 400ms transactions
+- 💸 **Rent refunds** - Get your storage costs back when closing accounts
+- 🏦 **Built-in escrow** - Automatic 50/50 cost sharing for receipts
+- ⭐ **On-chain reputation** - Integrated rating system at zero extra cost
+
+See [WHY_SOLANA.md](./WHY_SOLANA.md) for detailed comparison.
 
 ## Tech Stack
 

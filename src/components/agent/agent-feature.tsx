@@ -12,16 +12,40 @@ import { Label } from '../ui/label'
 import { PublicKey } from '@solana/web3.js'
 
 export function AgentRegistryFeature() {
+  const [activeTab, setActiveTab] = useState<'browse' | 'register'>('browse')
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <h2 className="text-3xl font-bold mb-2">Agent Registry</h2>
         <p className="text-muted-foreground">
           Register AI agents, create receipts for work, and manage ratings on-chain
         </p>
       </div>
-      <AgentCreate />
-      <AgentList />
+
+      {/* Tab Navigation */}
+      <div className="flex gap-2 border-b">
+        <Button
+          variant={activeTab === 'browse' ? 'default' : 'ghost'}
+          onClick={() => setActiveTab('browse')}
+          className="rounded-b-none"
+        >
+          🔍 Browse Agents
+        </Button>
+        <Button
+          variant={activeTab === 'register' ? 'default' : 'ghost'}
+          onClick={() => setActiveTab('register')}
+          className="rounded-b-none"
+        >
+          ➕ Register New Agent
+        </Button>
+      </div>
+
+      {/* Tab Content */}
+      <div>
+        {activeTab === 'browse' && <AgentList />}
+        {activeTab === 'register' && <AgentCreate />}
+      </div>
     </div>
   )
 }
@@ -29,15 +53,45 @@ export function AgentRegistryFeature() {
 function AgentCreate() {
   const { registerAgent } = useAgentProgram()
   const wallet = useWallet()
-  const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const [capabilities, setCapabilities] = useState('')
+  const [agentJson, setAgentJson] = useState('')
+  const [isEditingJson, setIsEditingJson] = useState(false)
 
   const { accountQuery } = useAgentAccount({
     owner: wallet.publicKey || PublicKey.default,
   })
 
   const hasAgent = accountQuery.data !== null && accountQuery.data !== undefined
+
+  const defaultAgentData = {
+    type: 'https://eips.ethereum.org/EIPS/eip-8004#registration-v1',
+    name: 'MyAgent',
+    description: 'A helpful AI agent that performs automated tasks',
+    image: 'https://example.com/agent-image.png',
+    endpoints: [
+      {
+        name: 'A2A',
+        endpoint: 'https://agent.example/.well-known/agent-card.json',
+        version: '0.3.0',
+      },
+      {
+        name: 'MCP',
+        endpoint: 'https://mcp.agent.example/',
+        version: '2025-06-18',
+      },
+    ],
+    registrations: [
+      {
+        agentId: 1,
+        agentRegistry: 'solana:devnet:H3HS3NsQe2fgWqSnyF1NcFmB6yaBu7ZVZ2YYN5QdNpHn',
+      },
+    ],
+    supportedTrust: ['reputation', 'crypto-economic'],
+  }
+
+  const loadPreset = () => {
+    setAgentJson(JSON.stringify(defaultAgentData, null, 2))
+    setIsEditingJson(true)
+  }
 
   if (!wallet.publicKey) {
     return (
@@ -68,57 +122,78 @@ function AgentCreate() {
   }
 
   const handleRegister = () => {
-    const agentData = JSON.stringify({
-      name,
-      description,
-      capabilities: capabilities.split(',').map((c) => c.trim()).filter(Boolean),
-    })
-    registerAgent.mutate({ agentData })
-    setName('')
-    setDescription('')
-    setCapabilities('')
+    try {
+      // Validate JSON
+      JSON.parse(agentJson)
+      registerAgent.mutate({ agentData: agentJson })
+      setAgentJson('')
+      setIsEditingJson(false)
+    } catch (error) {
+      alert('Invalid JSON format. Please check your agent data.')
+    }
   }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Register Your Agent</CardTitle>
-        <CardDescription>Create an on-chain agent profile</CardDescription>
+        <CardDescription>Create an on-chain agent profile following ERC-8004 format</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div>
-          <Label htmlFor="name">Agent Name</Label>
-          <Input
-            id="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="My AI Agent"
-          />
-        </div>
-        <div>
-          <Label htmlFor="description">Description</Label>
-          <Input
-            id="description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe your agent's purpose"
-          />
-        </div>
-        <div>
-          <Label htmlFor="capabilities">Capabilities (comma-separated)</Label>
-          <Input
-            id="capabilities"
-            value={capabilities}
-            onChange={(e) => setCapabilities(e.target.value)}
-            placeholder="data-processing, api-calls, ml-inference"
-          />
-        </div>
-        <Button
-          onClick={handleRegister}
-          disabled={!name || !description || registerAgent.isPending}
-        >
-          {registerAgent.isPending ? 'Registering...' : 'Register Agent'}
-        </Button>
+        {!isEditingJson ? (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Register your agent with ERC-8004 compatible JSON metadata including endpoints,
+              registrations, and trust mechanisms.
+            </p>
+            <div className="flex gap-2">
+              <Button onClick={loadPreset} variant="outline">
+                📋 Load Preset Template
+              </Button>
+              <Button onClick={() => setIsEditingJson(true)} variant="outline">
+                ✏️ Create Custom JSON
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <Label htmlFor="agent-json">Agent Registration Data (ERC-8004 Format)</Label>
+                <Button onClick={loadPreset} variant="ghost" size="sm">
+                  Reset to Preset
+                </Button>
+              </div>
+              <textarea
+                id="agent-json"
+                className="w-full min-h-[400px] p-3 border rounded font-mono text-xs"
+                value={agentJson}
+                onChange={(e) => setAgentJson(e.target.value)}
+                placeholder={JSON.stringify(defaultAgentData, null, 2)}
+              />
+              <p className="text-xs text-muted-foreground mt-2">
+                Required fields: type, name, description, image, endpoints, registrations
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                onClick={handleRegister}
+                disabled={!agentJson || registerAgent.isPending}
+              >
+                {registerAgent.isPending ? 'Registering...' : 'Register Agent'}
+              </Button>
+              <Button
+                onClick={() => {
+                  setIsEditingJson(false)
+                  setAgentJson('')
+                }}
+                variant="outline"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   )

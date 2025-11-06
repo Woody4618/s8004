@@ -254,8 +254,8 @@ pub struct CloseAgent<'info> {
 #[derive(InitSpace)]
 pub struct Agent {
     pub owner: Pubkey,
-    #[max_len(512)]
-    pub agent_data: String, // JSON data or URI
+    #[max_len(2048)]
+    pub agent_data: String, // JSON data or URI (ERC-8004 format)
     pub rating: i64,
     pub total_receipts: u64,
     pub bump: u8,
